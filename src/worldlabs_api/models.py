@@ -147,12 +147,42 @@ class ImagePrompt(BasePrompt):
         None, description="Whether the provided image is already a panorama"
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def fix_content_source(cls, data: Any) -> Any:
+        """Add missing 'source' discriminator field to content objects."""
+        if isinstance(data, dict) and "image_prompt" in data:
+            img = data["image_prompt"]
+            if isinstance(img, dict) and "source" not in img:
+                if "uri" in img:
+                    img["source"] = "uri"
+                elif "data_base64" in img:
+                    img["source"] = "data_base64"
+                elif "media_asset_id" in img:
+                    img["source"] = "media_asset"
+        return data
+
 
 class SphericallyLocatedContent(BaseModel):
     """Content with a preferred location on the sphere."""
 
     azimuth: float | None = Field(None, description="Azimuth angle in degrees")
     content: Content = Field(..., description="The content at this location")
+
+    @model_validator(mode="before")
+    @classmethod
+    def fix_content_source(cls, data: Any) -> Any:
+        """Add missing 'source' discriminator field to content objects."""
+        if isinstance(data, dict) and "content" in data:
+            content = data["content"]
+            if isinstance(content, dict) and "source" not in content:
+                if "uri" in content:
+                    content["source"] = "uri"
+                elif "data_base64" in content:
+                    content["source"] = "data_base64"
+                elif "media_asset_id" in content:
+                    content["source"] = "media_asset"
+        return data
 
 
 class MultiImagePrompt(BasePrompt):
@@ -184,6 +214,21 @@ class VideoPrompt(BasePrompt):
 
     type: Literal["video"] = "video"
     video_prompt: Content = Field(..., description="Video content")
+
+    @model_validator(mode="before")
+    @classmethod
+    def fix_content_source(cls, data: Any) -> Any:
+        """Add missing 'source' discriminator field to content objects."""
+        if isinstance(data, dict) and "video_prompt" in data:
+            vid = data["video_prompt"]
+            if isinstance(vid, dict) and "source" not in vid:
+                if "uri" in vid:
+                    vid["source"] = "uri"
+                elif "data_base64" in vid:
+                    vid["source"] = "data_base64"
+                elif "media_asset_id" in vid:
+                    vid["source"] = "media_asset"
+        return data
 
 
 WorldPromptTypeUnion = Annotated[
